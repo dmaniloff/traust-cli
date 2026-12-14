@@ -77,11 +77,14 @@ type Options struct {
 	RunID string
 }
 
-// Usage is the accumulated token usage of a run.
+// Usage is the accumulated token usage of a run. TokensIn is the uncached
+// part of the prompts; cache reads and writes are counted separately.
 type Usage struct {
-	TokensIn  int64   `json:"tokens_in"`
-	TokensOut int64   `json:"tokens_out"`
-	CostUSD   float64 `json:"cost_usd,omitempty"`
+	TokensIn            int64   `json:"tokens_in"`
+	TokensOut           int64   `json:"tokens_out"`
+	CacheReadTokens     int64   `json:"cache_read_tokens,omitempty"`
+	CacheCreationTokens int64   `json:"cache_creation_tokens,omitempty"`
+	CostUSD             float64 `json:"cost_usd,omitempty"`
 }
 
 // RunResult is the complete outcome of one run.
@@ -457,6 +460,12 @@ func applyEvent(res *RunResult, ev harness.Event) {
 	}
 	if ev.TokensOut > res.Usage.TokensOut {
 		res.Usage.TokensOut = ev.TokensOut
+	}
+	if ev.CacheReadTokens > res.Usage.CacheReadTokens {
+		res.Usage.CacheReadTokens = ev.CacheReadTokens
+	}
+	if ev.CacheCreationTokens > res.Usage.CacheCreationTokens {
+		res.Usage.CacheCreationTokens = ev.CacheCreationTokens
 	}
 	if ev.CostUSD > res.Usage.CostUSD {
 		res.Usage.CostUSD = ev.CostUSD

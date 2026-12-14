@@ -242,7 +242,12 @@ func printRunSummary(res *runner.RunResult) {
 	kv("journal", res.Dir)
 	kv("model", res.Model)
 	if res.Usage.TokensIn+res.Usage.TokensOut > 0 {
-		kv("tokens", fmt.Sprintf("in %d · out %d", res.Usage.TokensIn, res.Usage.TokensOut))
+		tokens := fmt.Sprintf("in %d · out %d", res.Usage.TokensIn, res.Usage.TokensOut)
+		if res.Usage.CacheReadTokens+res.Usage.CacheCreationTokens > 0 {
+			tokens += fmt.Sprintf(" · cache read %d · cache write %d",
+				res.Usage.CacheReadTokens, res.Usage.CacheCreationTokens)
+		}
+		kv("tokens", tokens)
 	}
 	if res.BudgetCap > 0 {
 		kv("budget", fmt.Sprintf("%s band · cap %d output tokens", res.BudgetBand, res.BudgetCap))
