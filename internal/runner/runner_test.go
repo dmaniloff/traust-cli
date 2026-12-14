@@ -154,6 +154,21 @@ func TestRunPipelineClaudeFake(t *testing.T) {
 		!strings.Contains(string(written), `"cache_creation_tokens": 300`) {
 		t.Errorf("result.json usage = %s", written)
 	}
+	// The result line parses, so the journal keeps it as an event, not raw:
+	// the event record must carry the cache counts too.
+	stream, err := os.ReadFile(filepath.Join(res.Dir, "stream.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var journaled *Event
+	for _, line := range strings.Split(strings.TrimSpace(string(stream)), "\n") {
+		if entry, err := ParseEntry([]byte(line)); err == nil && entry.Event != nil && entry.Event.Kind == "result" {
+			journaled = entry.Event
+		}
+	}
+	if journaled == nil || journaled.CacheReadTokens != 1500 || journaled.CacheCreationTokens != 300 {
+		t.Errorf("journaled result event = %+v", journaled)
+	}
 	if res.ResultText != "stage complete" {
 		t.Errorf("result text = %q", res.ResultText)
 	}

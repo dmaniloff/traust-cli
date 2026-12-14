@@ -9,6 +9,8 @@ import (
 	"charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/traust-security/traust-cli/internal/harness"
+
 	"github.com/traust-security/traust-cli/internal/views"
 )
 
@@ -175,5 +177,16 @@ func TestReportTableRebuildsOnResize(t *testing.T) {
 	// The cursor must survive the rebuild.
 	if m2.table.Cursor() != 0 {
 		t.Errorf("cursor = %d after rebuild", m2.table.Cursor())
+	}
+}
+
+// TestMonitorKeepsTheHighestUsage guards the header against a later event
+// that reports less, such as a trailing result with zero usage.
+func TestMonitorKeepsTheHighestUsage(t *testing.T) {
+	m := newMonitor(MonitorHeader{Skill: "s", Harness: "claude"}, nil, 80, 30)
+	m.applyEvent(harness.Event{Kind: harness.EventResult, TokensIn: 10, TokensOut: 447, CostUSD: 0.5})
+	m.applyEvent(harness.Event{Kind: harness.EventResult})
+	if m.tokensIn != 10 || m.tokensOut != 447 || m.cost != 0.5 {
+		t.Errorf("header usage = in %d out %d cost %v, want 10, 447, 0.5", m.tokensIn, m.tokensOut, m.cost)
 	}
 }

@@ -235,7 +235,12 @@ func Run(ctx context.Context, opts Options, sink Sink) (*RunResult, error) {
 		if ev.Kind == "" {
 			return // recognized-but-ignored protocol bookkeeping
 		}
-		journal.Event(string(ev.Kind), ev.Text, ev.Tool, ev.TokensIn, ev.TokensOut, ev.CostUSD, ev.IsError, ev.Key)
+		journal.Event(Event{
+			Kind: string(ev.Kind), Text: ev.Text, Tool: ev.Tool,
+			TokensIn: ev.TokensIn, TokensOut: ev.TokensOut,
+			CacheReadTokens: ev.CacheReadTokens, CacheCreationTokens: ev.CacheCreationTokens,
+			CostUSD: ev.CostUSD, IsError: ev.IsError, Key: ev.Key,
+		})
 		sink.Event(ev)
 		applyEvent(res, ev)
 		if ev.Kind == harness.EventNeedsInput {

@@ -211,10 +211,10 @@ func (m *monitorModel) applyEvent(ev harness.Event) {
 		}
 		m.upsertLine(ev.Key, strings.TrimRight(b.String(), "\n"))
 	case harness.EventUsage:
-		m.tokensIn, m.tokensOut = ev.TokensIn, ev.TokensOut
+		m.foldUsage(ev)
 	case harness.EventResult:
-		m.tokensIn, m.tokensOut = ev.TokensIn, ev.TokensOut
-		m.cost = ev.CostUSD
+		m.foldUsage(ev)
+		m.cost = max(m.cost, ev.CostUSD)
 		if ev.Text != "" {
 			m.pushLine(m.styles.OK.Render("✓ " + ev.Text))
 		}
@@ -232,6 +232,14 @@ func (m *monitorModel) applyEvent(ev harness.Event) {
 }
 
 // pushLine appends one or more lines (a multi-line string splits).
+// foldUsage keeps the highest token counts seen. Usage is cumulative in
+// every reporting harness, but a later event can carry less (a trailing
+// result with zero usage), and that must not reset the header.
+func (m *monitorModel) foldUsage(ev harness.Event) {
+	m.tokensIn = max(m.tokensIn, ev.TokensIn)
+	m.tokensOut = max(m.tokensOut, ev.TokensOut)
+}
+
 func (m *monitorModel) pushLine(line string) {
 	m.upsertLine("", line)
 }

@@ -241,12 +241,7 @@ func printRunSummary(res *runner.RunResult) {
 	kv("run id", res.RunID)
 	kv("journal", res.Dir)
 	kv("model", res.Model)
-	if res.Usage.TokensIn+res.Usage.TokensOut > 0 {
-		tokens := fmt.Sprintf("in %d · out %d", res.Usage.TokensIn, res.Usage.TokensOut)
-		if res.Usage.CacheReadTokens+res.Usage.CacheCreationTokens > 0 {
-			tokens += fmt.Sprintf(" · cache read %d · cache write %d",
-				res.Usage.CacheReadTokens, res.Usage.CacheCreationTokens)
-		}
+	if tokens := tokenSummary(res.Usage); tokens != "" {
 		kv("tokens", tokens)
 	}
 	if res.BudgetCap > 0 {
@@ -340,3 +335,16 @@ func (p *plainSink) Raw(line string) {
 }
 
 func (plainSink) Done() {}
+
+// tokenSummary is the run summary's tokens line, or "" when no tokens were
+// reported. A run can report only cache tokens; that still shows.
+func tokenSummary(u runner.Usage) string {
+	if u.TokensIn+u.TokensOut+u.CacheReadTokens+u.CacheCreationTokens == 0 {
+		return ""
+	}
+	tokens := fmt.Sprintf("in %d · out %d", u.TokensIn, u.TokensOut)
+	if u.CacheReadTokens+u.CacheCreationTokens > 0 {
+		tokens += fmt.Sprintf(" · cache read %d · cache write %d", u.CacheReadTokens, u.CacheCreationTokens)
+	}
+	return tokens
+}
