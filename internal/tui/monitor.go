@@ -211,10 +211,12 @@ func (m *monitorModel) applyEvent(ev harness.Event) {
 		}
 		m.upsertLine(ev.Key, strings.TrimRight(b.String(), "\n"))
 	case harness.EventUsage:
-		m.foldUsage(ev)
+		m.setUsage(ev)
 	case harness.EventResult:
-		m.foldUsage(ev)
-		m.cost = max(m.cost, ev.CostUSD)
+		m.setUsage(ev)
+		if ev.CostUSD > 0 {
+			m.cost = ev.CostUSD
+		}
 		if ev.Text != "" {
 			m.pushLine(m.styles.OK.Render("✓ " + ev.Text))
 		}
@@ -231,15 +233,18 @@ func (m *monitorModel) applyEvent(ev harness.Event) {
 	}
 }
 
-// pushLine appends one or more lines (a multi-line string splits).
-// foldUsage keeps the highest token counts seen. Usage is cumulative in
-// every reporting harness, but a later event can carry less (a trailing
-// result with zero usage), and that must not reset the header.
-func (m *monitorModel) foldUsage(ev harness.Event) {
-	m.tokensIn = max(m.tokensIn, ev.TokensIn)
-	m.tokensOut = max(m.tokensOut, ev.TokensOut)
+// setUsage shows the latest token counts an event reported. An event that
+// reports none (a trailing claude result with zero usage) leaves the header
+// as it was instead of resetting it. The latest pair, not a running
+// maximum: pi and opencode report usage per turn or step, not cumulatively.
+func (m *monitorModel) setUsage(ev harness.Event) {
+	if ev.TokensIn == 0 && ev.TokensOut == 0 {
+		return
+	}
+	m.tokensIn, m.tokensOut = ev.TokensIn, ev.TokensOut
 }
 
+// pushLine appends one or more lines (a multi-line string splits).
 func (m *monitorModel) pushLine(line string) {
 	m.upsertLine("", line)
 }

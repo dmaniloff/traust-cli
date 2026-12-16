@@ -180,13 +180,23 @@ func TestReportTableRebuildsOnResize(t *testing.T) {
 	}
 }
 
-// TestMonitorKeepsTheHighestUsage guards the header against a later event
-// that reports less, such as a trailing result with zero usage.
-func TestMonitorKeepsTheHighestUsage(t *testing.T) {
+// TestMonitorUsageHeader guards the header's token counts: an event that
+// reports no usage (a trailing claude result) leaves them, and otherwise the
+// latest reported pair shows, also when it is lower (pi and opencode report
+// per turn or step).
+func TestMonitorUsageHeader(t *testing.T) {
 	m := newMonitor(MonitorHeader{Skill: "s", Harness: "claude"}, nil, 80, 30)
-	m.applyEvent(harness.Event{Kind: harness.EventResult, TokensIn: 10, TokensOut: 447, CostUSD: 0.5})
-	m.applyEvent(harness.Event{Kind: harness.EventResult})
-	if m.tokensIn != 10 || m.tokensOut != 447 || m.cost != 0.5 {
-		t.Errorf("header usage = in %d out %d cost %v, want 10, 447, 0.5", m.tokensIn, m.tokensOut, m.cost)
+	check := func(in, out int64, cost float64) {
+		t.Helper()
+		if m.tokensIn != in || m.tokensOut != out || m.cost != cost {
+			t.Errorf("header usage = in %d out %d cost %v, want %d, %d, %v",
+				m.tokensIn, m.tokensOut, m.cost, in, out, cost)
+		}
 	}
+	m.applyEvent(harness.Event{Kind: harness.EventResult, TokensIn: 10, TokensOut: 447, CostUSD: 0.5})
+	check(10, 447, 0.5)
+	m.applyEvent(harness.Event{Kind: harness.EventResult})
+	check(10, 447, 0.5)
+	m.applyEvent(harness.Event{Kind: harness.EventResult, TokensIn: 5, TokensOut: 20})
+	check(5, 20, 0.5)
 }
